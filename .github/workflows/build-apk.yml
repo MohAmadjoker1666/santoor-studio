@@ -38,10 +38,14 @@ jobs:
             echo "Using Kotlin DSL build.gradle.kts"
             sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 23/' android/app/build.gradle.kts
             sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 34/' android/app/build.gradle.kts
+            echo "--- build.gradle.kts after patch ---"
+            cat android/app/build.gradle.kts
           elif [ -f android/app/build.gradle ]; then
             echo "Using Groovy build.gradle"
             sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 23/' android/app/build.gradle
             sed -i 's/compileSdkVersion flutter.compileSdkVersion/compileSdkVersion 34/' android/app/build.gradle
+            echo "--- build.gradle after patch ---"
+            cat android/app/build.gradle
           else
             echo "ERROR: No build.gradle found!"
             ls -la android/app/
@@ -52,9 +56,24 @@ jobs:
         run: flutter pub get
 
       - name: Build release APK
-        run: flutter build apk --release
+        id: build_apk
+        continue-on-error: true
+        run: flutter build apk --release --verbose
+
+      - name: Show Gradle failure details
+        if: steps.build_apk.outcome == 'failure'
+        run: |
+          echo "========== GRADLE FAILURE LOG =========="
+          cat android/gradle.properties || true
+          echo "========== TRYING AGAIN WITH STACKTRACE =========="
+          cd android && ./gradlew assembleRelease --stacktrace --info || true
+
+      - name: Fail job if build failed
+        if: steps.build_apk.outcome == 'failure'
+        run: exit 1
 
       - name: Upload APK
+        if: steps.build_apk.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: Santoor-Studio-APK
