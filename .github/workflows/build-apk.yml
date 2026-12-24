@@ -34,13 +34,19 @@ jobs:
 
       - name: Patch Android build.gradle for plugins
         run: |
-          GRADLE_FILE="android/app/build.gradle"
-          # افزایش minSdkVersion به 23 برای record
-          sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 23/' $GRADLE_FILE
-          # افزایش compileSdkVersion به 34 برای permission_handler
-          sed -i 's/compileSdkVersion flutter.compileSdkVersion/compileSdkVersion 34/' $GRADLE_FILE
-          # اضافه کردن lintOptions برای جلوگیری از خطای lint
-          sed -i '/android {/a\    lintOptions {\n        checkReleaseBuilds false\n        abortOnError false\n    }' $GRADLE_FILE
+          if [ -f android/app/build.gradle.kts ]; then
+            echo "Using Kotlin DSL build.gradle.kts"
+            sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 23/' android/app/build.gradle.kts
+            sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 34/' android/app/build.gradle.kts
+          elif [ -f android/app/build.gradle ]; then
+            echo "Using Groovy build.gradle"
+            sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 23/' android/app/build.gradle
+            sed -i 's/compileSdkVersion flutter.compileSdkVersion/compileSdkVersion 34/' android/app/build.gradle
+          else
+            echo "ERROR: No build.gradle found!"
+            ls -la android/app/
+            exit 1
+          fi
 
       - name: Get dependencies
         run: flutter pub get
