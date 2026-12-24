@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+import 'tuner_screen.dart'; // اضافه شد
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -98,6 +98,26 @@ class HomeScreen extends StatelessWidget {
                     subtitle: tool['subtitle'] as String,
                     icon: tool['icon'] as IconData,
                     color: tool['color'] as Color,
+                    onTap: () {
+                      if (tool['title'] == 'Tuner') {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const TunerScreen(),
+                          ),
+                        );
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              '${tool['title']} به زودی آماده می شود',
+                            ),
+                            backgroundColor: const Color(0xFF383838),
+                            behavior: SnackBarBehavior.floating,
+                          ),
+                        );
+                      }
+                    },
                   ),
                 ),
               ),
@@ -258,12 +278,14 @@ class _ToolCard extends StatelessWidget {
   final String subtitle;
   final IconData icon;
   final Color color;
+  final VoidCallback onTap;
 
   const _ToolCard({
     required this.title,
     required this.subtitle,
     required this.icon,
     required this.color,
+    required this.onTap,
   });
 
   @override
@@ -288,17 +310,7 @@ class _ToolCard extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(20),
-          onTap: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  '$title به زودی آماده می شود',
-                ),
-                backgroundColor: const Color(0xFF383838),
-                behavior: SnackBarBehavior.floating,
-              ),
-            );
-          },
+          onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: 17,
