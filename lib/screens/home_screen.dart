@@ -5,8 +5,11 @@ class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   static const Color gold = Color(0xFFE4BD75);
-  static const Color background = Color(0xFF121212);
-  static const Color cardColor = Color(0xFF242424);
+  static const Color background = Color(0xFF101010);
+  static const Color cardColor = Color(0xFF202020);
+
+  static const String logoPath =
+      'assets/images/santoor_logo.png';
 
   static const List<Map<String, dynamic>> tools = [
     {
@@ -59,10 +62,22 @@ class HomeScreen extends StatelessWidget {
               letterSpacing: 0.5,
             ),
           ),
-          leading: const Icon(
-            Icons.music_note,
-            color: gold,
-            size: 27,
+          leading: Padding(
+            padding: const EdgeInsets.all(7),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.asset(
+                logoPath,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) {
+                  return const Icon(
+                    Icons.music_note,
+                    color: gold,
+                    size: 29,
+                  );
+                },
+              ),
+            ),
           ),
           centerTitle: false,
         ),
@@ -113,32 +128,59 @@ class HomeScreen extends StatelessWidget {
 
   Widget _buildWelcome() {
     return Container(
-      padding: const EdgeInsets.all(22),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
         gradient: const LinearGradient(
           colors: [
-            Color(0xFF403421),
-            Color(0xFF252018),
-            Color(0xFF242424),
+            Color(0xFF302719),
+            Color(0xFF201C17),
+            Color(0xFF202020),
           ],
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
         ),
         border: Border.all(
-          color: gold.withOpacity(0.35),
+          color: gold.withOpacity(0.4),
           width: 1,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: gold.withOpacity(0.06),
+            blurRadius: 18,
+            spreadRadius: 1,
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            Icons.auto_awesome,
-            color: gold,
-            size: 30,
+          Center(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Image.asset(
+                logoPath,
+                height: 175,
+                width: double.infinity,
+                fit: BoxFit.contain,
+                errorBuilder: (context, error, stackTrace) {
+                  return const SizedBox(
+                    height: 90,
+                    child: Center(
+                      child: Icon(
+                        Icons.music_note,
+                        color: gold,
+                        size: 55,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
           ),
-          const SizedBox(height: 18),
+
+          const SizedBox(height: 12),
+
           const Text(
             'خوش آمدید',
             style: TextStyle(
@@ -147,7 +189,9 @@ class HomeScreen extends StatelessWidget {
               fontWeight: FontWeight.bold,
             ),
           ),
+
           const SizedBox(height: 10),
+
           const Text(
             'همه ابزارهای مورد نیاز نوازندگان سنتور، در یک مکان.',
             style: TextStyle(
@@ -156,7 +200,9 @@ class HomeScreen extends StatelessWidget {
               height: 1.8,
             ),
           ),
+
           const SizedBox(height: 20),
+
           Container(
             padding: const EdgeInsets.symmetric(
               horizontal: 14,
