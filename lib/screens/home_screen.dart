@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -17,20 +18,20 @@ class HomeScreen extends StatelessWidget {
     {
       'title': 'Virtual Santoor',
       'subtitle': 'سنتور مجازی و نوازندگی',
-      'icon': Icons.piano,
+      'icon': Icons.music_note,
       'color': gold,
     },
     {
       'title': 'Metronome',
       'subtitle': 'تنظیم سرعت و ضرب آهنگ',
       'icon': Icons.timer_outlined,
-      'color': gold,
+      'color': Color(0xFF70B7FF),
     },
     {
       'title': 'Music Notebook',
       'subtitle': 'یادداشت ها و قطعات موسیقی',
       'icon': Icons.menu_book_outlined,
-      'color': gold,
+      'color': Color(0xFFC49AFF),
     },
     {
       'title': 'Sound Analyzer',
@@ -55,11 +56,13 @@ class HomeScreen extends StatelessWidget {
               color: gold,
               fontSize: 23,
               fontWeight: FontWeight.bold,
+              letterSpacing: 0.5,
             ),
           ),
           leading: const Icon(
             Icons.music_note,
             color: gold,
+            size: 27,
           ),
           centerTitle: false,
         ),
@@ -67,38 +70,9 @@ class HomeScreen extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              const SizedBox(height: 15),
-
-              const Text(
-                'خوش آمدید',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-
-              const SizedBox(height: 8),
-
-              const Text(
-                'جعبه ابزار حرفه ای نوازندگان سنتور',
-                style: TextStyle(
-                  fontSize: 15,
-                  color: Colors.white60,
-                ),
-              ),
-
-              const SizedBox(height: 32),
-
-              const Text(
-                'ابزارهای موسیقی',
-                style: TextStyle(
-                  fontSize: 20,
-                  color: gold,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-
+              _buildWelcome(),
+              const SizedBox(height: 28),
+              _buildSectionTitle(),
               const SizedBox(height: 18),
 
               ...tools.map(
@@ -113,15 +87,18 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
 
-              const SizedBox(height: 30),
+              const SizedBox(height: 25),
 
               const Center(
                 child: Text(
-                  'SANTOOR STUDIO',
+                  'CRAFTED FOR SANTOOR PLAYERS',
+                  textDirection: TextDirection.ltr,
+                  textAlign: TextAlign.center,
                   style: TextStyle(
                     color: Colors.white30,
-                    fontSize: 12,
-                    letterSpacing: 3,
+                    fontSize: 10,
+                    letterSpacing: 2,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -131,6 +108,101 @@ class HomeScreen extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildWelcome() {
+    return Container(
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: const LinearGradient(
+          colors: [
+            Color(0xFF403421),
+            Color(0xFF252018),
+            Color(0xFF242424),
+          ],
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+        ),
+        border: Border.all(
+          color: gold.withOpacity(0.35),
+          width: 1,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.auto_awesome,
+            color: gold,
+            size: 30,
+          ),
+          const SizedBox(height: 18),
+          const Text(
+            'خوش آمدید',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 28,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'همه ابزارهای مورد نیاز نوازندگان سنتور، در یک مکان.',
+            style: TextStyle(
+              color: Colors.white70,
+              fontSize: 14,
+              height: 1.8,
+            ),
+          ),
+          const SizedBox(height: 20),
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 9,
+            ),
+            decoration: BoxDecoration(
+              color: gold.withOpacity(0.13),
+              borderRadius: BorderRadius.circular(30),
+              border: Border.all(
+                color: gold.withOpacity(0.35),
+              ),
+            ),
+            child: const Text(
+              'YOUR MUSIC COMPANION',
+              textDirection: TextDirection.ltr,
+              style: TextStyle(
+                color: gold,
+                fontSize: 10,
+                letterSpacing: 1.5,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSectionTitle() {
+    return const Row(
+      children: [
+        Icon(
+          Icons.dashboard_rounded,
+          color: gold,
+          size: 23,
+        ),
+        SizedBox(width: 10),
+        Text(
+          'ابزارهای موسیقی',
+          style: TextStyle(
+            color: gold,
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -153,62 +225,88 @@ class _ToolCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: HomeScreen.cardColor,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: const Color(0xFF51432C),
           width: 0.7,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.15),
+            blurRadius: 12,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 12,
-        ),
-        leading: Container(
-          width: 52,
-          height: 52,
-          decoration: BoxDecoration(
-            color: const Color(0xFF382F20),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Icon(
-            icon,
-            color: color,
-            size: 27,
-          ),
-        ),
-        title: Text(
-          title,
-          textDirection: TextDirection.ltr,
-          style: TextStyle(
-            color: color,
-            fontWeight: FontWeight.bold,
-            fontSize: 17,
-          ),
-        ),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 7),
-          child: Text(
-            subtitle,
-            style: const TextStyle(
-              color: Colors.white60,
-              fontSize: 13,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: () {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  '$title به زودی آماده می شود',
+                ),
+                backgroundColor: const Color(0xFF383838),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 17,
+              vertical: 17,
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 55,
+                  height: 55,
+                  decoration: BoxDecoration(
+                    color: color.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Icon(
+                    icon,
+                    color: color,
+                    size: 29,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        textDirection: TextDirection.ltr,
+                        style: TextStyle(
+                          color: color,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
+                      const SizedBox(height: 7),
+                      Text(
+                        subtitle,
+                        style: const TextStyle(
+                          color: Colors.white60,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(
+                  Icons.arrow_back_ios_new,
+                  color: Colors.white38,
+                  size: 16,
+                ),
+              ],
             ),
           ),
         ),
-        trailing: const Icon(
-          Icons.arrow_back_ios_new,
-          color: Colors.white38,
-          size: 17,
-        ),
-        onTap: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('$title به زودی آماده می شود'),
-              backgroundColor: const Color(0xFF383838),
-            ),
-          );
-        },
       ),
     );
   }
