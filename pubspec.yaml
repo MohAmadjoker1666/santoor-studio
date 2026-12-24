@@ -1,4 +1,3 @@
-
 name: santoor_studio
 description: Professional Santoor Studio application
 publish_to: 'none'
@@ -11,6 +10,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: any
 
 dev_dependencies:
   flutter_test:
