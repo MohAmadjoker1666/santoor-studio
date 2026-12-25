@@ -59,6 +59,13 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
 
+      - name: Fix sound plugin SDK version
+        run: |
+          for f in "${PUB_CACHE:-$HOME/.pub-cache}"/hosted/pub.dev/flutter_pcm_sound-*/android/build.gradle; do
+            sed -i -E 's/compileSdk(Version)?[ =]+[A-Za-z0-9_.]+/compileSdk 36/' "$f"
+            grep -n compileSdk "$f"
+          done
+
       - name: Build release APK
         shell: bash
         run: flutter build apk --release 2>&1 | tee build.log
