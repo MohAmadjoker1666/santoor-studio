@@ -32,6 +32,21 @@ jobs:
       - name: Generate Android project
         run: flutter create --platforms=android --project-name santoor_studio .
 
+      - name: Fix splash image name
+        run: |
+          if [ -f assets/images/splash.jpg.png ]; then
+            mv assets/images/splash.jpg.png assets/images/splash.jpg
+          fi
+
+      - name: Set app icon and name
+        run: |
+          for item in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            folder=${item%:*}
+            size=${item#*:}
+            convert assets/images/app_icon.png -resize ${size}x${size} android/app/src/main/res/mipmap-$folder/ic_launcher.png
+          done
+          sed -i 's/android:label="santoor_studio"/android:label="Santoor Studio"/' android/app/src/main/AndroidManifest.xml
+
       - name: Get dependencies
         run: flutter pub get
 
