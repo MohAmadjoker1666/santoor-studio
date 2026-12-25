@@ -45,9 +45,7 @@ class _TunerScreenState extends State<TunerScreen> {
   final List<double> _samples = [];
   final List<double> _recent = [];
   final List<double?> _graph = [];
-  final List<double> _levels = [];
   int? _oddByte;
-  int _total = 0;
 
   bool _listening = false;
   bool _busy = false;
@@ -64,7 +62,6 @@ class _TunerScreenState extends State<TunerScreen> {
   void initState() {
     super.initState();
     _life = AppLifecycleListener(onPause: _stop);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _toggle());
   }
 
   @override
@@ -99,9 +96,7 @@ class _TunerScreenState extends State<TunerScreen> {
     _samples.clear();
     _recent.clear();
     _graph.clear();
-    _levels.clear();
     _oddByte = null;
-    _total = 0;
     final stream = await _recorder.startStream(const RecordConfig(
       encoder: AudioEncoder.pcm16bits,
       sampleRate: _rate,
@@ -130,8 +125,6 @@ class _TunerScreenState extends State<TunerScreen> {
         .showSnackBar(SnackBar(content: Text(text)));
   }
 
-  void _soon() => _message('این بخش به‌زودی اضافه می‌شود');
-
   void _onData(Uint8List chunk) {
     final bytes =
         Uint8List.fromList([if (_oddByte != null) _oddByte!, ...chunk]);
@@ -139,7 +132,6 @@ class _TunerScreenState extends State<TunerScreen> {
     final data = ByteData.sublistView(bytes);
     for (int i = 0; i + 1 < bytes.length; i += 2) {
       _samples.add(data.getInt16(i, Endian.little) / 32768.0);
-      _total++;
     }
     if (_samples.length > _frame * 2) {
       _samples.removeRange(0, _samples.length - _frame);
@@ -171,8 +163,6 @@ class _TunerScreenState extends State<TunerScreen> {
     _noisy = level >= 0.005 && f == null;
     _graph.add(f == null ? null : _match(_freq).cents);
     if (_graph.length > 90) _graph.removeAt(0);
-    _levels.add(level);
-    if (_levels.length > 70) _levels.removeAt(0);
     if (mounted) setState(() {});
   }
 
@@ -291,32 +281,6 @@ class _TunerScreenState extends State<TunerScreen> {
   }
 
   // ---------- ظاهر ----------
-  Widget _button(Widget child, VoidCallback onTap,
-      {int flex = 1, bool active = false}) {
-    return Expanded(
-      flex: flex,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          height: 52,
-          margin: const EdgeInsets.symmetric(horizontal: 5),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(26),
-            gradient: const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFF2C2B29), Color(0xFF151514)],
-            ),
-            border: Border.all(
-                color: active ? _gold : Colors.white12, width: 1.5),
-          ),
-          child: child,
-        ),
-      ),
-    );
-  }
-
   Widget _text(String s, double size, [Color color = _gold]) => Text(s,
       style: TextStyle(
           color: color, fontSize: size, fontWeight: FontWeight.w600));
@@ -336,9 +300,6 @@ class _TunerScreenState extends State<TunerScreen> {
                     : cents < 0
                         ? 'LOW'
                         : 'HIGH';
-    final seconds = _total ~/ _rate;
-    final time =
-        '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
 
     return Directionality(
       textDirection: TextDirection.ltr,
@@ -348,27 +309,9 @@ class _TunerScreenState extends State<TunerScreen> {
           child: Padding(
             padding: const EdgeInsets.all(8),
             child: Column(children: [
-              Row(children: [
-                _button(const Icon(Icons.arrow_back, color: _gold),
-                    () => Navigator.pop(context)),
-                Expanded(
-                    flex: 2, child: Center(child: _text('Tuner', 30))),
-                _button(_text('● REC', 18), _soon),
-              ]),
-              const SizedBox(height: 8),
-              Row(children: [
-                _button(_text('♩=120', 22), _soon),
-                _button(
-                    const Icon(Icons.play_arrow, color: _gold, size: 34),
-                    _soon),
-                _button(
-                    Icon(_listening ? Icons.mic : Icons.mic_off,
-                        color: _gold, size: 30),
-                    _toggle,
-                    flex: 2,
-                    active: _listening),
-              ]),
-              const SizedBox(height: 10),
+              SizedBox(
+                  height: 56, child: Center(child: _text('Tuner', 32))),
+              const SizedBox(height: 16),
               Expanded(
                 child: Container(
                   clipBehavior: Clip.antiAlias,
@@ -399,22 +342,27 @@ class _TunerScreenState extends State<TunerScreen> {
                           size: Size.infinite,
                           painter: _GraphPainter(_graph)),
                     ),
-                    const Divider(height: 1, color: _dark),
-                    SizedBox(
-                      height: 30,
-                      width: double.infinity,
-                      child: CustomPaint(painter: _LevelPainter(_levels)),
-                    ),
                   ]),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.all(8),
-                child: Row(children: [
-                  const Icon(Icons.access_time, color: _gold, size: 18),
-                  const SizedBox(width: 6),
-                  _text(time, 18),
-                ]),
+              const SizedBox(height: 12),
+              GestureDetector(
+                onTap: _toggle,
+                child: Container(
+                  width: 150,
+                  height: 52,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [_gold, Color(0xFFB08D50)],
+                    ),
+                    borderRadius: BorderRadius.circular(26),
+                    border: Border.all(color: _light, width: 1.5),
+                  ),
+                  child: _text(_listening ? 'توقف' : 'شروع', 22, _bg),
+                ),
               ),
             ]),
           ),
@@ -599,26 +547,4 @@ class _GraphPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_GraphPainter old) => true;
-}
-
-class _LevelPainter extends CustomPainter {
-  _LevelPainter(this.levels);
-  final List<double> levels;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final bar = Paint()
-      ..color = _gold.withValues(alpha: 0.7)
-      ..strokeWidth = 3;
-    for (int i = 0; i < 70; i++) {
-      final v = i < levels.length ? levels[i] : 0.0;
-      final h = math.min(size.height - 6, 3 + v * 150);
-      final x = (i + 0.5) * size.width / 70;
-      canvas.drawLine(Offset(x, (size.height - h) / 2),
-          Offset(x, (size.height + h) / 2), bar);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_LevelPainter old) => true;
 }
