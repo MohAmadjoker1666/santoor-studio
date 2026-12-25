@@ -18,7 +18,7 @@ jobs:
         uses: actions/checkout@v6
 
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -36,13 +36,23 @@ jobs:
         run: flutter pub get
 
       - name: Build release APK
-        run: flutter build apk --release
+        shell: bash
+        run: flutter build apk --release 2>&1 | tee build.log
+
+      - name: Show errors in summary
+        if: failure()
+        run: |
+          if [ -f build.log ]; then
+            {
+              echo '```'
+              grep -E -A8 "Error:|^e: |error:|What went wrong" build.log | head -n 80
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: build-${{ github.run_number }}
-          name: Santoor Studio Build #${{ github.run_number }}
+          name: Santoor Studio Build ${{ github.run_number }}
           files: build/app/outputs/flutter-apk/app-release.apk
-          draft: false
-          prerelease: false
