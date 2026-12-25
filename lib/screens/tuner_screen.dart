@@ -5,12 +5,22 @@ import 'package:flutter/material.dart';
 import 'package:record/record.dart';
 
 const Color _gold = Color(0xFFE4BD75);
-const Color _bg = Color(0xFF101010);
-const Color _card = Color(0xFF202020);
+const Color _light = Color(0xFFFFE9B0);
+const Color _dark = Color(0xFF8C6A2F);
+const Color _bg = Color(0xFF151515);
+const Color _panel = Color(0xFF1D1C1A);
 
-const _names = ['دو', 'ر', 'می', 'فا', 'سل', 'لا', 'سی'];
+const LinearGradient _metal = LinearGradient(
+  begin: Alignment.topCenter,
+  end: Alignment.bottomCenter,
+  colors: [_light, _gold, _dark, _gold],
+);
+
+const _names = ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'];
+const _letters = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 const _semis = [0, 2, 4, 5, 7, 9, 11];
-const _accNames = ['♮ بکار', 'کرن', 'سری', '♭ بمل', '♯ دیز'];
+const _accShort = ['', 'کرن', 'سری', '♭', '♯'];
+const _accLong = ['♮ بکار', 'کرن', 'سری', '♭ بمل', '♯ دیز'];
 
 class _Note {
   _Note(this.name, this.acc, this.octave, this.cents, this.target);
@@ -33,11 +43,15 @@ class _TunerScreenState extends State<TunerScreen> {
   late final AppLifecycleListener _life;
   StreamSubscription<Uint8List>? _sub;
   final List<double> _samples = [];
-  final List<double> _history = [];
+  final List<double> _recent = [];
+  final List<double?> _graph = [];
+  final List<double> _levels = [];
   int? _oddByte;
+  int _total = 0;
 
   bool _listening = false;
   bool _busy = false;
+  bool _noisy = false;
   double _freq = 0;
   double _ref = 440;
   double _koron = 50;
@@ -50,6 +64,7 @@ class _TunerScreenState extends State<TunerScreen> {
   void initState() {
     super.initState();
     _life = AppLifecycleListener(onPause: _stop);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _toggle());
   }
 
   @override
@@ -61,7 +76,7 @@ class _TunerScreenState extends State<TunerScreen> {
   }
 
   Future<void> _toggle() async {
-    if (_busy) return;
+    if (_busy || !mounted) return;
     _busy = true;
     try {
       if (_listening) {
@@ -82,8 +97,11 @@ class _TunerScreenState extends State<TunerScreen> {
       return;
     }
     _samples.clear();
-    _history.clear();
+    _recent.clear();
+    _graph.clear();
+    _levels.clear();
     _oddByte = null;
+    _total = 0;
     final stream = await _recorder.startStream(const RecordConfig(
       encoder: AudioEncoder.pcm16bits,
       sampleRate: _rate,
@@ -101,6 +119,7 @@ class _TunerScreenState extends State<TunerScreen> {
     if (!mounted) return;
     setState(() {
       _listening = false;
+      _noisy = false;
       _freq = 0;
     });
   }
@@ -111,13 +130,16 @@ class _TunerScreenState extends State<TunerScreen> {
         .showSnackBar(SnackBar(content: Text(text)));
   }
 
+  void _soon() => _message('این بخش به‌زودی اضافه می‌شود');
+
   void _onData(Uint8List chunk) {
-    final bytes = Uint8List.fromList(
-        [if (_oddByte != null) _oddByte!, ...chunk]);
+    final bytes =
+        Uint8List.fromList([if (_oddByte != null) _oddByte!, ...chunk]);
     _oddByte = bytes.length.isOdd ? bytes.last : null;
     final data = ByteData.sublistView(bytes);
     for (int i = 0; i + 1 < bytes.length; i += 2) {
       _samples.add(data.getInt16(i, Endian.little) / 32768.0);
+      _total++;
     }
     if (_samples.length > _frame * 2) {
       _samples.removeRange(0, _samples.length - _frame);
@@ -133,20 +155,25 @@ class _TunerScreenState extends State<TunerScreen> {
     for (final v in x) {
       energy += v * v;
     }
-    // صدای خیلی ضعیف: آخرین نتیجه روی صفحه می‌ماند
-    if (math.sqrt(energy / x.length) < 0.005) return;
+    final level = math.sqrt(energy / x.length);
+    final f = level < 0.005 ? null : _yin(x);
 
-    final f = _yin(x);
-    if (f == null) return;
-
-    if (_history.isNotEmpty &&
-        (1200 * math.log(f / _history.last) / math.ln2).abs() > 80) {
-      _history.clear();
+    if (f != null) {
+      if (_recent.isNotEmpty &&
+          (1200 * math.log(f / _recent.last) / math.ln2).abs() > 80) {
+        _recent.clear();
+      }
+      _recent.add(f);
+      if (_recent.length > 5) _recent.removeAt(0);
+      final sorted = [..._recent]..sort();
+      _freq = sorted[sorted.length ~/ 2];
     }
-    _history.add(f);
-    if (_history.length > 5) _history.removeAt(0);
-    final sorted = [..._history]..sort();
-    if (mounted) setState(() => _freq = sorted[sorted.length ~/ 2]);
+    _noisy = level >= 0.005 && f == null;
+    _graph.add(f == null ? null : _match(_freq).cents);
+    if (_graph.length > 90) _graph.removeAt(0);
+    _levels.add(level);
+    if (_levels.length > 70) _levels.removeAt(0);
+    if (mounted) setState(() {});
   }
 
   // الگوریتم YIN
@@ -202,213 +229,396 @@ class _TunerScreenState extends State<TunerScreen> {
     return best!;
   }
 
-  Widget _box(Widget child) => Container(
-        width: double.infinity,
-        margin: const EdgeInsets.only(bottom: 14),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: _card,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: _gold.withValues(alpha: 0.35)),
-        ),
-        child: child,
-      );
+  // ---------- تنظیمات ----------
+  void _settings() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: _panel,
+      isScrollControlled: true,
+      builder: (_) => StatefulBuilder(builder: (context, refresh) {
+        void change(VoidCallback f) {
+          setState(f);
+          refresh(() {});
+        }
 
-  Widget _chips(List<String> items, int selected, ValueChanged<int> onTap) {
-    return Wrap(
-      spacing: 6,
-      alignment: WrapAlignment.center,
-      children: [
-        for (int i = 0; i < items.length; i++)
-          ChoiceChip(
-            label: Text(items[i]),
-            selected: selected == i,
-            showCheckmark: false,
-            selectedColor: _gold,
-            labelStyle:
-                TextStyle(color: selected == i ? _bg : Colors.white70),
-            onSelected: (_) => onTap(i),
+        Widget slider(String title, double value, double min, double max,
+            ValueChanged<double> set) {
+          return Column(children: [
+            Text('$title: ${value.round()}'),
+            Slider(
+              value: value,
+              min: min,
+              max: max,
+              divisions: (max - min).round(),
+              onChanged: (v) => change(() => set(v)),
+            ),
+          ]);
+        }
+
+        Widget chips(List<String> items, int sel, ValueChanged<int> set) {
+          return Wrap(spacing: 6, children: [
+            for (int i = 0; i < items.length; i++)
+              ChoiceChip(
+                label: Text(items[i]),
+                selected: sel == i,
+                onSelected: (_) => change(() => set(i)),
+              ),
+          ]);
+        }
+
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              slider('فرکانس مرجع (Hz)', _ref, 415, 466,
+                  (v) => _ref = v.roundToDouble()),
+              slider('فاصله کرن (سنت)', _koron, 20, 80, (v) => _koron = v),
+              slider('فاصله سری (سنت)', _sori, 20, 80, (v) => _sori = v),
+              SwitchListTile(
+                title: const Text('انتخاب دستی نت هدف'),
+                value: _manual,
+                onChanged: (v) => change(() => _manual = v),
+              ),
+              if (_manual) ...[
+                chips(_names, _selName, (i) => _selName = i),
+                chips(_accLong, _selAcc, (i) => _selAcc = i),
+              ],
+            ]),
           ),
-      ],
+        );
+      }),
     );
   }
 
-  Widget _slider(String title, double value, ValueChanged<double> onChanged) {
-    return Column(
-      children: [
-        Text('$title: ${value.round()} سنت'),
-        Slider(
-          min: 20,
-          max: 80,
-          divisions: 60,
-          value: value,
-          onChanged: onChanged,
+  // ---------- ظاهر ----------
+  Widget _button(Widget child, VoidCallback onTap,
+      {int flex = 1, bool active = false}) {
+    return Expanded(
+      flex: flex,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          height: 52,
+          margin: const EdgeInsets.symmetric(horizontal: 5),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(26),
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFF2C2B29), Color(0xFF151514)],
+            ),
+            border: Border.all(
+                color: active ? _gold : Colors.white12, width: 1.5),
+          ),
+          child: child,
         ),
-      ],
+      ),
     );
   }
+
+  Widget _text(String s, double size, [Color color = _gold]) => Text(s,
+      style: TextStyle(
+          color: color, fontSize: size, fontWeight: FontWeight.w600));
 
   @override
   Widget build(BuildContext context) {
     final note = _freq > 0 ? _match(_freq) : null;
     final cents = note?.cents ?? 0;
-    final good = note != null && cents.abs() < 5;
-    final color = good ? Colors.greenAccent : _gold;
+    final status = !_listening
+        ? 'OFF'
+        : _noisy
+            ? 'NOISY'
+            : note == null
+                ? 'PLAY'
+                : cents.abs() < 5
+                    ? 'OK'
+                    : cents < 0
+                        ? 'LOW'
+                        : 'HIGH';
+    final seconds = _total ~/ _rate;
+    final time =
+        '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
 
-    return Scaffold(
-      backgroundColor: _bg,
-      appBar: AppBar(title: const Text('تیونر سنتور')),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            _box(Column(
-              children: [
-                Text(
-                  note == null
-                      ? '--'
-                      : '${_names[note.name]} ${_accNames[note.acc]}',
-                  style: TextStyle(
-                      color: color,
-                      fontSize: 34,
-                      fontWeight: FontWeight.bold),
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Scaffold(
+        backgroundColor: _bg,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Column(children: [
+              Row(children: [
+                _button(const Icon(Icons.arrow_back, color: _gold),
+                    () => Navigator.pop(context)),
+                Expanded(
+                    flex: 2, child: Center(child: _text('Tuner', 30))),
+                _button(_text('● REC', 18), _soon),
+              ]),
+              const SizedBox(height: 8),
+              Row(children: [
+                _button(_text('♩=120', 22), _soon),
+                _button(
+                    const Icon(Icons.play_arrow, color: _gold, size: 34),
+                    _soon),
+                _button(
+                    Icon(_listening ? Icons.mic : Icons.mic_off,
+                        color: _gold, size: 30),
+                    _toggle,
+                    flex: 2,
+                    active: _listening),
+              ]),
+              const SizedBox(height: 10),
+              Expanded(
+                child: Container(
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: _panel,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: Colors.white24),
+                  ),
+                  child: Column(children: [
+                    Padding(
+                      padding: const EdgeInsets.only(left: 14),
+                      child: Row(children: [
+                        _text('A4 = ${_ref.round()}Hz', 18),
+                        const Spacer(),
+                        IconButton(
+                          icon: const Icon(Icons.settings, color: _gold),
+                          onPressed: _settings,
+                        ),
+                      ]),
+                    ),
+                    Expanded(flex: 5, child: _gauge(note, cents, status)),
+                    const Divider(height: 1, color: _dark),
+                    Expanded(flex: 4, child: _bigNote(note)),
+                    const Divider(height: 1, color: _dark),
+                    Expanded(
+                      flex: 3,
+                      child: CustomPaint(
+                          size: Size.infinite,
+                          painter: _GraphPainter(_graph)),
+                    ),
+                    const Divider(height: 1, color: _dark),
+                    SizedBox(
+                      height: 30,
+                      width: double.infinity,
+                      child: CustomPaint(painter: _LevelPainter(_levels)),
+                    ),
+                  ]),
                 ),
-                Text(note == null ? '' : 'اکتاو ${note.octave}'),
-                SizedBox(
-                  height: 200,
-                  width: double.infinity,
-                  child: CustomPaint(painter: _GaugePainter(cents, color)),
-                ),
-                Text(
-                  note == null
-                      ? '-- Cent'
-                      : '${cents > 0 ? '+' : ''}${cents.toStringAsFixed(1)} Cent',
-                  textDirection: TextDirection.ltr,
-                  style: TextStyle(color: color, fontSize: 20),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  note == null
-                      ? '-- Hz'
-                      : '${_freq.toStringAsFixed(1)} Hz  →  ${note.target.toStringAsFixed(1)} Hz',
-                  textDirection: TextDirection.ltr,
-                  style: const TextStyle(color: Colors.white60),
-                ),
-              ],
-            )),
-            SizedBox(
-              height: 54,
-              child: ElevatedButton(
-                onPressed: _toggle,
-                child: Text(_listening ? 'توقف تشخیص' : 'شروع تشخیص صدا'),
               ),
+              Padding(
+                padding: const EdgeInsets.all(8),
+                child: Row(children: [
+                  const Icon(Icons.access_time, color: _gold, size: 18),
+                  const SizedBox(width: 6),
+                  _text(time, 18),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _gauge(_Note? note, double cents, String status) {
+    return LayoutBuilder(builder: (context, box) {
+      final w = box.maxWidth, h = box.maxHeight;
+      Widget badge(String s, double size) => Container(
+            padding:
+                const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+            decoration: BoxDecoration(
+              color: Colors.black45,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: _gold),
             ),
-            const SizedBox(height: 14),
-            _box(Column(
-              children: [
-                const Text('فرکانس مرجع (لا)'),
-                Row(
-                  textDirection: TextDirection.ltr,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.remove_circle_outline),
-                      onPressed: () => setState(
-                          () => _ref = math.max(415, _ref - 1)),
-                    ),
-                    Text('${_ref.round()} Hz',
-                        style:
-                            const TextStyle(color: _gold, fontSize: 26)),
-                    IconButton(
-                      icon: const Icon(Icons.add_circle_outline),
-                      onPressed: () => setState(
-                          () => _ref = math.min(466, _ref + 1)),
-                    ),
-                  ],
-                ),
-              ],
-            )),
-            _box(Column(
-              children: [
-                SwitchListTile(
-                  title: const Text('انتخاب دستی نت هدف'),
-                  value: _manual,
-                  onChanged: (v) => setState(() => _manual = v),
-                ),
-                if (_manual) ...[
-                  _chips(_names, _selName,
-                      (i) => setState(() => _selName = i)),
-                  _chips(_accNames, _selAcc,
-                      (i) => setState(() => _selAcc = i)),
-                ],
-              ],
-            )),
-            _box(Column(
-              children: [
-                _slider('فاصله کرن', _koron,
-                    (v) => setState(() => _koron = v)),
-                _slider('فاصله سری', _sori,
-                    (v) => setState(() => _sori = v)),
-              ],
-            )),
-          ],
+            child: _text(s, size),
+          );
+      return Stack(children: [
+        Positioned.fill(
+          child: CustomPaint(
+            painter: _GaugePainter(
+              cents,
+              note == null
+                  ? ''
+                  : '${_letters[note.name]}${note.octave} ${_accShort[note.acc]}: ${note.target.toStringAsFixed(1)}Hz',
+            ),
+          ),
+        ),
+        Positioned(left: w * 0.19, bottom: h * 0.06, child: badge(status, 15)),
+        Positioned(
+            right: w * 0.19,
+            bottom: h * 0.06,
+            child: badge(note == null ? '--¢' : '${cents.round()}¢', 24)),
+      ]);
+    });
+  }
+
+  Widget _bigNote(_Note? note) {
+    return Padding(
+      padding: const EdgeInsets.all(6),
+      child: FittedBox(
+        child: ShaderMask(
+          shaderCallback: (rect) => _metal.createShader(rect),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            _text(note == null ? '--' : _names[note.name], 110,
+                Colors.white),
+            if (note != null && note.acc != 0)
+              Padding(
+                padding: const EdgeInsets.only(left: 6, bottom: 18),
+                child: _text(_accShort[note.acc], 40, Colors.white),
+              ),
+          ]),
         ),
       ),
     );
   }
 }
 
+void _label(Canvas canvas, String s, Offset at, double size,
+    [double angle = 0]) {
+  final t = TextPainter(
+    text: TextSpan(text: s, style: TextStyle(color: _gold, fontSize: size)),
+    textDirection: TextDirection.ltr,
+  )..layout();
+  canvas.save();
+  canvas.translate(at.dx, at.dy);
+  canvas.rotate(angle);
+  t.paint(canvas, Offset(-t.width / 2, -t.height / 2));
+  canvas.restore();
+}
+
 class _GaugePainter extends CustomPainter {
-  _GaugePainter(this.cents, this.color);
+  _GaugePainter(this.cents, this.title);
   final double cents;
-  final Color color;
+  final String title;
+
+  static const double span = 64 * math.pi / 180;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height - 16);
-    final r = math.min(size.width / 2 - 24, size.height - 40);
-
+    canvas.clipRect(Offset.zero & size);
+    final center = Offset(size.width / 2, size.height - 4);
+    final r = math.min(size.height - 14, size.width * 0.56);
+    final circle = Rect.fromCircle(center: center, radius: r);
     Offset point(double c, double radius) {
-      final angle = -math.pi / 2 + (c / 50) * (math.pi / 3);
-      return center + Offset(math.cos(angle), math.sin(angle)) * radius;
+      final a = c / 50 * span;
+      return center + Offset(math.sin(a), -math.cos(a)) * radius;
     }
 
-    final line = Paint()
-      ..color = _gold
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
+    canvas.drawArc(
+        circle,
+        math.pi,
+        math.pi,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 9
+          ..shader = _metal.createShader(circle));
 
-    canvas.drawArc(Rect.fromCircle(center: center, radius: r),
-        -math.pi * 5 / 6, math.pi * 2 / 3, false, line);
+    // سایه محدوده ۱۰± سنت
+    canvas.drawArc(
+        Rect.fromCircle(center: center, radius: r * 0.7),
+        -math.pi / 2 - span / 5,
+        span * 2 / 5,
+        true,
+        Paint()..color = _gold.withValues(alpha: 0.12));
 
-    for (int c = -50; c <= 50; c += 5) {
-      final big = c % 25 == 0;
-      canvas.drawLine(point(c.toDouble(), r - (big ? 16 : 8)),
-          point(c.toDouble(), r), line);
+    final tick = Paint()..color = _gold;
+    for (int c = -50; c <= 50; c++) {
+      final big = c % 10 == 0;
+      tick.strokeWidth = big ? 2 : 0.8;
+      canvas.drawLine(point(c.toDouble(), r * (big ? 0.73 : 0.77)),
+          point(c.toDouble(), r * 0.83), tick);
       if (big) {
-        final text = TextPainter(
-          text: TextSpan(
-            text: c > 0 ? '+$c' : '$c',
-            style: const TextStyle(color: Colors.white60, fontSize: 11),
-          ),
-          textDirection: TextDirection.ltr,
-        )..layout();
-        text.paint(canvas,
-            point(c.toDouble(), r + 14) -
-                Offset(text.width / 2, text.height / 2));
+        _label(canvas, c > 0 ? '+$c' : '$c', point(c.toDouble(), r * 0.9),
+            11, c / 50 * span);
       }
     }
+    _label(canvas, title, Offset(center.dx, center.dy - r * 0.62), 14);
 
-    final needle = Paint()
-      ..color = color
-      ..strokeWidth = 4
-      ..strokeCap = StrokeCap.round;
+    final shown = cents.clamp(-50.0, 50.0).toDouble();
     canvas.drawLine(
-        center, point(cents.clamp(-50.0, 50.0).toDouble(), r - 20), needle);
-    canvas.drawCircle(center, 8, needle);
+        center,
+        point(shown, r * 0.76),
+        Paint()
+          ..color = cents.abs() < 5 && title.isNotEmpty
+              ? Colors.greenAccent
+              : _light
+          ..strokeWidth = 4
+          ..strokeCap = StrokeCap.round);
+    canvas.drawCircle(center, 10, Paint()..color = _gold);
   }
 
   @override
-  bool shouldRepaint(_GaugePainter old) =>
-      old.cents != cents || old.color != color;
+  bool shouldRepaint(_GaugePainter old) => true;
+}
+
+class _GraphPainter extends CustomPainter {
+  _GraphPainter(this.values);
+  final List<double?> values;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    double y(double c) => size.height / 2 - c / 50 * size.height / 2;
+    final grid = Paint()..color = _dark.withValues(alpha: 0.35);
+    for (double x = 24; x < size.width; x += 20) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), grid);
+    }
+    for (int c = -40; c <= 40; c += 10) {
+      final dy = y(c.toDouble());
+      canvas.drawLine(Offset(24, dy), Offset(size.width, dy), grid);
+      if (c % 20 == 0) _label(canvas, '$c', Offset(12, dy), 9);
+    }
+    final path = Path();
+    bool drawing = false;
+    for (int i = 0; i < values.length; i++) {
+      final v = values[i];
+      if (v == null) {
+        drawing = false;
+        continue;
+      }
+      final x = 24 + i * (size.width - 24) / 89;
+      final dy = y(v.clamp(-48.0, 48.0).toDouble());
+      if (drawing) {
+        path.lineTo(x, dy);
+      } else {
+        path.moveTo(x, dy);
+        drawing = true;
+      }
+    }
+    canvas.drawPath(
+        path,
+        Paint()
+          ..color = _light
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.5);
+  }
+
+  @override
+  bool shouldRepaint(_GraphPainter old) => true;
+}
+
+class _LevelPainter extends CustomPainter {
+  _LevelPainter(this.levels);
+  final List<double> levels;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bar = Paint()
+      ..color = _gold.withValues(alpha: 0.7)
+      ..strokeWidth = 3;
+    for (int i = 0; i < 70; i++) {
+      final v = i < levels.length ? levels[i] : 0.0;
+      final h = math.min(size.height - 6, 3 + v * 150);
+      final x = (i + 0.5) * size.width / 70;
+      canvas.drawLine(Offset(x, (size.height - h) / 2),
+          Offset(x, (size.height + h) / 2), bar);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_LevelPainter old) => true;
 }
