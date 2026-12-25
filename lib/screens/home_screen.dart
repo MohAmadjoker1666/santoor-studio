@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'tuner_screen.dart'; // اضافه شد
+import 'tuner_screen.dart';
+import 'metronome_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -104,6 +105,13 @@ class HomeScreen extends StatelessWidget {
                           context,
                           MaterialPageRoute(
                             builder: (context) => const TunerScreen(),
+                          ),
+                        );
+                      } else if (tool['title'] == 'Metronome') {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const MetronomeScreen(),
                           ),
                         );
                       } else {
