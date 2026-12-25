@@ -274,16 +274,24 @@ class _SheetScreenState extends State<SheetScreen> {
 
   Widget _field(TextEditingController controller, String hint, String field,
       double size) {
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: const BorderSide(color: _gold),
+    );
     return TextField(
       controller: controller,
       textAlign: TextAlign.center,
-      cursorColor: Colors.black,
+      cursorColor: _gold,
       style: TextStyle(
-          color: Colors.black, fontSize: size, fontWeight: FontWeight.bold),
+          color: _gold, fontSize: size, fontWeight: FontWeight.bold),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: const TextStyle(color: Colors.black38),
-        border: InputBorder.none,
+        hintStyle: TextStyle(color: _gold.withValues(alpha: 0.75)),
+        filled: true,
+        fillColor: _panel,
+        border: border,
+        enabledBorder: border,
+        focusedBorder: border,
         isDense: true,
       ),
       onChanged: (v) {
@@ -293,8 +301,10 @@ class _SheetScreenState extends State<SheetScreen> {
     );
   }
 
-  Widget _icon(IconData icon, VoidCallback onTap) =>
-      IconButton(icon: Icon(icon, color: _gold), onPressed: onTap);
+  Widget _icon(IconData icon, VoidCallback onTap) => IconButton(
+        icon: Icon(icon, color: _gold, textDirection: TextDirection.ltr),
+        onPressed: onTap,
+      );
 
   @override
   Widget build(BuildContext context) {
