@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'tuner_screen.dart';
 import 'metronome_screen.dart';
+import 'notebook_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -99,33 +100,7 @@ class HomeScreen extends StatelessWidget {
                     subtitle: tool['subtitle'] as String,
                     icon: tool['icon'] as IconData,
                     color: tool['color'] as Color,
-                    onTap: () {
-                      if (tool['title'] == 'Tuner') {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const TunerScreen(),
-                          ),
-                        );
-                      } else if (tool['title'] == 'Metronome') {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const MetronomeScreen(),
-                          ),
-                        );
-                      } else {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              '${tool['title']} به زودی آماده می شود',
-                            ),
-                            backgroundColor: const Color(0xFF383838),
-                            behavior: SnackBarBehavior.floating,
-                          ),
-                        );
-                      }
-                    },
+                    onTap: () => _openTool(context, tool['title'] as String),
                   ),
                 ),
               ),
@@ -152,6 +127,29 @@ class HomeScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  void _openTool(BuildContext context, String title) {
+    Widget? screen;
+    if (title == 'Tuner') screen = const TunerScreen();
+    if (title == 'Metronome') screen = const MetronomeScreen();
+    if (title == 'Music Notebook') screen = const NotebookScreen();
+
+    if (screen != null) {
+      final Widget page = screen;
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => page),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('$title به زودی آماده می شود'),
+          backgroundColor: const Color(0xFF383838),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   Widget _buildWelcome() {
