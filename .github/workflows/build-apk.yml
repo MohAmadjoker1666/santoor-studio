@@ -32,6 +32,10 @@ jobs:
       - name: Generate Android project
         run: flutter create --platforms=android --project-name santoor_studio .
 
+      - name: Add microphone permission
+        run: |
+          sed -i 's|<application|<uses-permission android:name="android.permission.RECORD_AUDIO"/>\n    <application|' android/app/src/main/AndroidManifest.xml
+
       - name: Fix splash image name
         run: |
           if [ -f assets/images/splash.jpg.png ]; then
