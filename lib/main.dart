@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'screens/home_screen.dart';
+import 'screens/splash_screen.dart';
 
 void main() {
   runApp(const SantoorStudio());
@@ -43,7 +43,7 @@ class SantoorStudio extends StatelessWidget {
       // ---------- تم مشکی-طلایی حرفه‌ای ----------
       theme: _buildDarkGoldTheme(),
 
-      home: const HomeScreen(),
+      home: const SplashScreen(),
     );
   }
 
