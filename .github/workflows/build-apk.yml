@@ -38,6 +38,11 @@ jobs:
             mv assets/images/splash.jpg.png assets/images/splash.jpg
           fi
 
+      - name: Install image tool
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
+
       - name: Set app icon and name
         run: |
           for item in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
