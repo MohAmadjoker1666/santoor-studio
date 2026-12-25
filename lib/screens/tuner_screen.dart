@@ -18,22 +18,6 @@ class _TunerScreenState extends State<TunerScreen> {
   String detectedNote = '--';
   bool isListening = false;
 
-  // نت‌های استاندارد + فواصل ایرانی (کرن و سری)
-  final List<Map<String, dynamic>> notes = [
-    {'name': 'C', 'freq': 261.63},
-    {'name': 'C♯/D♭', 'freq': 277.18},
-    {'name': 'D', 'freq': 293.66},
-    {'name': 'D♯/E♭', 'freq': 311.13},
-    {'name': 'E', 'freq': 329.63},
-    {'name': 'F', 'freq': 349.23},
-    {'name': 'F♯/G♭', 'freq': 369.99},
-    {'name': 'G', 'freq': 392.00},
-    {'name': 'G♯/A♭', 'freq': 415.30},
-    {'name': 'A', 'freq': 440.00},
-    {'name': 'A♯/B♭', 'freq': 466.16},
-    {'name': 'B', 'freq': 493.88},
-  ];
-
   @override
   Widget build(BuildContext context) {
     return Directionality(
@@ -74,10 +58,7 @@ class _TunerScreenState extends State<TunerScreen> {
                 const SizedBox(height: 20),
                 const Text(
                   'کرن و سری با دقت موسیقایی پیاده‌سازی می‌شوند',
-                  style: TextStyle(
-                    color: Colors.white38,
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: Colors.white38, fontSize: 12),
                 ),
               ],
             ),
@@ -87,22 +68,19 @@ class _TunerScreenState extends State<TunerScreen> {
     );
   }
 
+  BoxDecoration _cardDecoration() {
+    return BoxDecoration(
+      color: cardColor,
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: gold.withOpacity(0.35), width: 1),
+    );
+  }
+
   Widget _buildFrequencyCard() {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: gold.withOpacity(0.35), width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: gold.withOpacity(0.08),
-            blurRadius: 20,
-            spreadRadius: 1,
-          ),
-        ],
-      ),
+      decoration: _cardDecoration(),
       child: Column(
         children: [
           const Text(
@@ -112,11 +90,11 @@ class _TunerScreenState extends State<TunerScreen> {
           const SizedBox(height: 12),
           Text(
             currentFreq > 0 ? '${currentFreq.toStringAsFixed(1)} Hz' : '-- Hz',
+            textDirection: TextDirection.ltr,
             style: const TextStyle(
               color: gold,
               fontSize: 42,
               fontWeight: FontWeight.bold,
-              letterSpacing: 1,
             ),
           ),
         ],
@@ -125,18 +103,13 @@ class _TunerScreenState extends State<TunerScreen> {
   }
 
   Widget _buildNeedleCard() {
-    // عقربه ساده (بعداً با انیمیشن واقعی جایگزین می‌شود)
-    double needleAngle = (cents.clamp(-50, 50) / 50) * 0.7;
+    final double needleAngle = (cents.clamp(-50, 50) / 50) * 0.7;
 
     return Container(
       width: double.infinity,
       height: 180,
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: gold.withOpacity(0.35), width: 1),
-      ),
+      decoration: _cardDecoration(),
       child: Column(
         children: [
           const Text(
@@ -148,13 +121,11 @@ class _TunerScreenState extends State<TunerScreen> {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                // خط وسط
                 Container(
                   width: 2,
                   height: 70,
                   color: gold.withOpacity(0.4),
                 ),
-                // عقربه
                 Transform.rotate(
                   angle: needleAngle,
                   child: Container(
@@ -171,7 +142,10 @@ class _TunerScreenState extends State<TunerScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            cents == 0 ? '۰ Cent' : '\( {cents > 0 ? '+' : ''} \){cents.toStringAsFixed(1)} Cent',
+            cents == 0
+                ? '0 Cent'
+                : '${cents > 0 ? '+' : ''}${cents.toStringAsFixed(1)} Cent',
+            textDirection: TextDirection.ltr,
             style: TextStyle(
               color: cents.abs() < 5 ? Colors.greenAccent : gold,
               fontSize: 18,
@@ -187,11 +161,7 @@ class _TunerScreenState extends State<TunerScreen> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 20),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: gold.withOpacity(0.35), width: 1),
-      ),
+      decoration: _cardDecoration(),
       child: Column(
         children: [
           const Text(
@@ -221,11 +191,7 @@ class _TunerScreenState extends State<TunerScreen> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: gold.withOpacity(0.35), width: 1),
-      ),
+      decoration: _cardDecoration(),
       child: Column(
         children: [
           const Text(
@@ -246,6 +212,7 @@ class _TunerScreenState extends State<TunerScreen> {
               ),
               Text(
                 '${referenceFreq.toStringAsFixed(0)} Hz',
+                textDirection: TextDirection.ltr,
                 style: const TextStyle(
                   color: gold,
                   fontSize: 28,
@@ -273,7 +240,7 @@ class _TunerScreenState extends State<TunerScreen> {
       height: 58,
       child: ElevatedButton(
         style: ElevatedButton.styleFrom(
-          backgroundColor: isListening ? Colors.redAccent.withOpacity(0.85) : gold,
+          backgroundColor: isListening ? Colors.redAccent : gold,
           foregroundColor: background,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
@@ -288,8 +255,8 @@ class _TunerScreenState extends State<TunerScreen> {
               cents = 0;
               detectedNote = '--';
             } else {
-              // شبیه‌سازی موقت (بعداً با میکروفون واقعی جایگزین می‌شود)
-              currentFreq = 440.0;
+              // شبیه‌سازی موقت
+              currentFreq = referenceFreq;
               cents = 2.3;
               detectedNote = 'A';
             }
@@ -297,3 +264,9 @@ class _TunerScreenState extends State<TunerScreen> {
         },
         child: Text(
           isListening ? 'توقف تشخیص' : 'شروع تشخیص صدا',
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        ),
+      ),
+    );
+  }
+}
