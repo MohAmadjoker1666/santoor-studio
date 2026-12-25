@@ -15,6 +15,7 @@ dependencies:
   intl: any
   record: ^7.0.0
   flutter_pcm_sound: ^3.3.3
+  shared_preferences: ^2.3.0
 
 dev_dependencies:
   flutter_test:
