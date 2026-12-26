@@ -1,0 +1,103 @@
+import 'package:flutter/material.dart';
+
+const Color _cherry = Color(0xFFE0294A);
+const Color _cherrySoft = Color(0xFFF0667C);
+const Color _bg = Color(0xFF101010);
+const Color _card = Color(0xFF202020);
+
+const String _oldText = '''
+در گذشته سنتور بیشتر با مضراب بدون نمد نواخته می‌شد و صدایی شفاف و تیز داشت.
+آموزش سینه‌به‌سینه بود و هنرجو با گوش دادن و تکرار از استاد می‌آموخت.
+ردیف پایه اصلی نوازندگی بود و بداهه‌نوازی اهمیت زیادی داشت.
+در اجرا، حال‌وهوا و نزدیکی به آواز بیش از سرعت و پیچیدگی اهمیت داشت.
+محمدصادق‌خان سرورالملک از سنتورنوازان نامدار دوره قاجار بود.
+خانواده سماعی، به‌ویژه حبیب سماعی، در رساندن این هنر به نسل‌های بعد نقش بزرگی داشتند.''';
+
+const String _newText = '''
+ابوالحسن صبا با آموزش و نت‌نویسی به ماندگاری شیوه‌های سنتورنوازی کمک کرد.
+رضا ورزنده با صدای خاص ساز و بداهه‌نوازی خود، سبکی متمایز داشت.
+فرامرز پایور آموزش را نظام‌مند کرد و با قطعات خود تکنیک سنتور را بسیار گسترش داد.
+پرویز مشکاتیان با آثار خود حال‌وهوایی تازه به سنتورنوازی بخشید.
+استفاده از مضراب نمددار رواج یافت و صدای نرم‌تری پدید آورد.
+در شیوه نو، که اردوان کامکار از چهره‌های اصلی آن است، دو دست نقشی برابرتر دارند.
+آرپژ، چندصدایی، سرعت بالا و کوک‌های تازه از ویژگی‌های شیوه‌های امروزی است.''';
+
+const List<List<String>> _parts = [
+  ['شیوه سنتورنوازی در قدیم', 'مضراب، آموزش و استادان قدیم', _oldText],
+  ['تغییرات و سبک‌های نو', 'از صبا و پایور تا امروز', _newText],
+];
+
+class SanturStyleSection extends StatelessWidget {
+  const SanturStyleSection({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 18),
+        const Row(
+          children: [
+            Icon(Icons.music_note, color: _cherry, size: 23),
+            SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'شیوه سنتورنوازی در قدیم',
+                style: TextStyle(
+                    color: _cherry, fontSize: 20, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        for (final part in _parts)
+          Card(
+            color: _card,
+            margin: const EdgeInsets.only(bottom: 14),
+            child: ListTile(
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 17, vertical: 10),
+              leading: const Icon(Icons.auto_stories, color: _cherry, size: 29),
+              title: Text(part[0],
+                  style: const TextStyle(
+                      color: _cherry, fontWeight: FontWeight.bold)),
+              subtitle: Text(part[1],
+                  style: const TextStyle(color: _cherrySoft, fontSize: 12)),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) =>
+                      _StylePage(title: part[0], text: part[2]),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _StylePage extends StatelessWidget {
+  const _StylePage({required this.title, required this.text});
+  final String title;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: _bg,
+      appBar: AppBar(
+        backgroundColor: _bg,
+        foregroundColor: _cherry,
+        title: Text(title,
+            style: const TextStyle(color: _cherry, fontSize: 18)),
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Text(text,
+            style: const TextStyle(
+                color: _cherrySoft, fontSize: 16, height: 2.1)),
+      ),
+    );
+  }
+}
