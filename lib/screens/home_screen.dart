@@ -4,6 +4,7 @@ import 'metronome_screen.dart';
 import 'notebook_screen.dart';
 import 'santoor_screen.dart';
 import 'knowledge_screen.dart';
+import 'santur_style_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -139,6 +140,8 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ),
                 ),
+
+              const SanturStyleSection(),
 
               const SizedBox(height: 25),
 
