@@ -88,6 +88,8 @@ class HomeScreen extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
+              _buildCreator(),
+              const SizedBox(height: 16),
               _buildWelcome(),
               const SizedBox(height: 28),
               _buildSectionTitle(),
@@ -110,13 +112,13 @@ class HomeScreen extends StatelessWidget {
 
               const Center(
                 child: Text(
-                  'CRAFTED FOR SANTOOR PLAYERS',
+                  '© 2026 Team Naghipor - All rights reserved',
                   textDirection: TextDirection.ltr,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: Colors.white30,
-                    fontSize: 10,
-                    letterSpacing: 2,
+                    color: Colors.white38,
+                    fontSize: 11,
+                    letterSpacing: 1,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -152,6 +154,37 @@ class HomeScreen extends StatelessWidget {
         ),
       );
     }
+  }
+
+  Widget _buildCreator() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: gold.withOpacity(0.6)),
+      ),
+      child: const Column(
+        children: [
+          Text(
+            'سازنده: تیم Naghipor',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: gold,
+              fontSize: 17,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          SizedBox(height: 6),
+          SelectableText(
+            'mohamadnaghipor0@gmail.com',
+            textDirection: TextDirection.ltr,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.white70, fontSize: 13),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildWelcome() {
