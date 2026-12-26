@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'home_screen.dart';
 
+const Color _bg = Color(0xFF07070A);
+const Color _gold = Color(0xFFFFC14D);
+
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -35,54 +38,93 @@ class _SplashScreenState extends State<SplashScreen>
     super.dispose();
   }
 
-  String _persian(int number) {
-    const digits = '۰۱۲۳۴۵۶۷۸۹';
-    return number.toString().split('').map((d) => digits[int.parse(d)]).join();
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0B0B10),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: Center(
-                child: Image.asset('assets/images/splash.jpg',
-                    fit: BoxFit.contain),
+      backgroundColor: _bg,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          Align(
+            alignment: Alignment.topCenter,
+            child: Stack(
+              children: [
+                Image.asset('assets/images/splash_bg.jpg',
+                    width: double.infinity, fit: BoxFit.fitWidth),
+                const Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Colors.transparent, _bg],
+                        stops: [0.72, 1.0],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            left: 40,
+            right: 40,
+            bottom: 60,
+            child: AnimatedBuilder(
+              animation: _controller,
+              builder: (context, _) => _progress(_controller.value),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _progress(double value) {
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Column(
+        children: [
+          Container(
+            height: 14,
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: _gold.withValues(alpha: 0.6)),
+            ),
+            child: FractionallySizedBox(
+              alignment: Alignment.centerLeft,
+              widthFactor: value,
+              heightFactor: 1,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: _gold,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                        color: _gold.withValues(alpha: 0.7), blurRadius: 12),
+                  ],
+                ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(40, 10, 40, 50),
-              child: AnimatedBuilder(
-                animation: _controller,
-                builder: (context, _) {
-                  final percent = (_controller.value * 100).floor();
-                  return Column(
-                    children: [
-                      LinearProgressIndicator(
-                        value: _controller.value,
-                        minHeight: 6,
-                        color: const Color(0xFFE4BD75),
-                        backgroundColor: const Color(0xFF2A2A2A),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      const SizedBox(height: 14),
-                      Text(
-                        'در حال بارگذاری... ${_persian(percent)}٪',
-                        style: const TextStyle(
-                          color: Color(0xFFE4BD75),
-                          fontSize: 15,
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              ),
+          ),
+          const SizedBox(height: 18),
+          Text('Loading... ${(value * 100).floor()}%',
+              style: const TextStyle(color: Colors.white, fontSize: 18)),
+          const SizedBox(height: 22),
+          const FittedBox(
+            child: Text.rich(
+              TextSpan(children: [
+                TextSpan(text: 'SANTOOR '),
+                TextSpan(
+                    text: 'STUDIO',
+                    style: TextStyle(color: Color(0xFF5FE3F5))),
+              ]),
+              style: TextStyle(
+                  color: Colors.white, fontSize: 30, letterSpacing: 4),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
