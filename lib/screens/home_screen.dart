@@ -3,11 +3,13 @@ import 'tuner_screen.dart';
 import 'metronome_screen.dart';
 import 'notebook_screen.dart';
 import 'santoor_screen.dart';
+import 'knowledge_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   static const Color gold = Color(0xFFE4BD75);
+  static const Color sky = Color(0xFF87CEEB);
   static const Color background = Color(0xFF101010);
   static const Color cardColor = Color(0xFF202020);
 
@@ -39,12 +41,18 @@ class HomeScreen extends StatelessWidget {
       'icon': Icons.menu_book_outlined,
       'color': Color(0xFFC49AFF),
     },
-    {
-      'title': 'Sound Analyzer',
-      'subtitle': 'تحلیل و بررسی فرکانس صدا',
-      'icon': Icons.multiline_chart,
-      'color': Color(0xFFFFA451),
-    },
+  ];
+
+  static const List<IconData> knowledgeIcons = [
+    Icons.history_edu,
+    Icons.people_alt_outlined,
+    Icons.school_outlined,
+  ];
+
+  static const List<String> knowledgeSubtitles = [
+    'آشنایی با سازهای ایرانی',
+    'بزرگان موسیقی ایران',
+    'دستگاه، ردیف، نت و ضرب',
   ];
 
   @override
@@ -92,7 +100,8 @@ class HomeScreen extends StatelessWidget {
               const SizedBox(height: 16),
               _buildWelcome(),
               const SizedBox(height: 28),
-              _buildSectionTitle(),
+              _buildSectionTitle(
+                  Icons.dashboard_rounded, 'ابزارهای موسیقی', gold),
               const SizedBox(height: 18),
 
               ...tools.map(
@@ -107,6 +116,29 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ),
               ),
+
+              const SizedBox(height: 18),
+              _buildSectionTitle(
+                  Icons.auto_stories, 'دانستنی‌های موسیقی', sky),
+              const SizedBox(height: 18),
+
+              for (int i = 0; i < knowledgeTitles.length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: _ToolCard(
+                    title: knowledgeTitles[i],
+                    subtitle: knowledgeSubtitles[i],
+                    icon: knowledgeIcons[i],
+                    color: sky,
+                    titleDirection: TextDirection.rtl,
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => KnowledgeScreen(section: i),
+                      ),
+                    ),
+                  ),
+                ),
 
               const SizedBox(height: 25),
 
@@ -144,14 +176,6 @@ class HomeScreen extends StatelessWidget {
       Navigator.push(
         context,
         MaterialPageRoute(builder: (context) => page),
-      );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('$title به زودی آماده می شود'),
-          backgroundColor: const Color(0xFF383838),
-          behavior: SnackBarBehavior.floating,
-        ),
       );
     }
   }
@@ -292,19 +316,15 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildSectionTitle() {
-    return const Row(
+  Widget _buildSectionTitle(IconData icon, String text, Color color) {
+    return Row(
       children: [
-        Icon(
-          Icons.dashboard_rounded,
-          color: gold,
-          size: 23,
-        ),
-        SizedBox(width: 10),
+        Icon(icon, color: color, size: 23),
+        const SizedBox(width: 10),
         Text(
-          'ابزارهای موسیقی',
+          text,
           style: TextStyle(
-            color: gold,
+            color: color,
             fontSize: 20,
             fontWeight: FontWeight.bold,
           ),
@@ -320,6 +340,7 @@ class _ToolCard extends StatelessWidget {
   final IconData icon;
   final Color color;
   final VoidCallback onTap;
+  final TextDirection titleDirection;
 
   const _ToolCard({
     required this.title,
@@ -327,6 +348,7 @@ class _ToolCard extends StatelessWidget {
     required this.icon,
     required this.color,
     required this.onTap,
+    this.titleDirection = TextDirection.ltr,
   });
 
   @override
@@ -379,7 +401,7 @@ class _ToolCard extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        textDirection: TextDirection.ltr,
+                        textDirection: titleDirection,
                         style: TextStyle(
                           color: color,
                           fontWeight: FontWeight.bold,
