@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'tuner_screen.dart';
 import 'metronome_screen.dart';
 import 'notebook_screen.dart';
+import 'santoor_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -132,6 +133,7 @@ class HomeScreen extends StatelessWidget {
   void _openTool(BuildContext context, String title) {
     Widget? screen;
     if (title == 'Tuner') screen = const TunerScreen();
+    if (title == 'Virtual Santoor') screen = const SantoorScreen();
     if (title == 'Metronome') screen = const MetronomeScreen();
     if (title == 'Music Notebook') screen = const NotebookScreen();
 
