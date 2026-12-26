@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 const Color _sky = Color(0xFF87CEEB);
 const Color _bg = Color(0xFF101010);
@@ -54,6 +55,19 @@ class KnowledgeScreen extends StatelessWidget {
   const KnowledgeScreen({super.key, required this.section});
   final int section;
 
+  Future<void> _openWiki(BuildContext context, String name) async {
+    final url = Uri.https('fa.wikipedia.org', '/wiki/Special:Search',
+        {'search': name, 'go': 'Go'});
+    bool ok = false;
+    try {
+      ok = await launchUrl(url, mode: LaunchMode.externalApplication);
+    } catch (_) {}
+    if (!ok && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('مرورگر باز نشد')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Directionality(
@@ -84,6 +98,21 @@ class KnowledgeScreen extends StatelessWidget {
                         textAlign: TextAlign.justify,
                         style: const TextStyle(
                             color: Colors.white70, height: 1.9)),
+                    // دکمه فقط برای زندگی‌نامه‌ها
+                    if (section == 1) ...[
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: _sky,
+                          side: const BorderSide(color: _sky),
+                        ),
+                        onPressed: () => _openWiki(
+                            context, item[0].split(' (').first),
+                        icon: const Icon(Icons.open_in_new, size: 18),
+                        label: Text(
+                            'اطلاعات بیشتر (${item[0].split(' (').first})'),
+                      ),
+                    ],
                   ],
                 ),
               ),
