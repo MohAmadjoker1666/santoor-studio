@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-const Color _cherry = Color(0xFFE0294A);
-const Color _cherrySoft = Color(0xFFF0667C);
+const Color _mint = Color(0xFF8FD3C1);
+const Color _mintSoft = Color(0xFFCDE9E2);
 const Color _bg = Color(0xFF101010);
 const Color _card = Color(0xFF202020);
 
@@ -38,13 +38,13 @@ class SanturStyleSection extends StatelessWidget {
         const SizedBox(height: 18),
         const Row(
           children: [
-            Icon(Icons.music_note, color: _cherry, size: 23),
+            Icon(Icons.music_note, color: _mint, size: 23),
             SizedBox(width: 10),
             Expanded(
               child: Text(
                 'شیوه سنتورنوازی در قدیم',
                 style: TextStyle(
-                    color: _cherry, fontSize: 20, fontWeight: FontWeight.bold),
+                    color: _mint, fontSize: 20, fontWeight: FontWeight.bold),
               ),
             ),
           ],
@@ -53,16 +53,17 @@ class SanturStyleSection extends StatelessWidget {
         for (final part in _parts)
           Card(
             color: _card,
+            elevation: 0,
             margin: const EdgeInsets.only(bottom: 14),
             child: ListTile(
               contentPadding:
                   const EdgeInsets.symmetric(horizontal: 17, vertical: 10),
-              leading: const Icon(Icons.auto_stories, color: _cherry, size: 29),
+              leading: const Icon(Icons.auto_stories, color: _mint, size: 29),
               title: Text(part[0],
                   style: const TextStyle(
-                      color: _cherry, fontWeight: FontWeight.bold)),
+                      color: _mint, fontWeight: FontWeight.bold)),
               subtitle: Text(part[1],
-                  style: const TextStyle(color: _cherrySoft, fontSize: 12)),
+                  style: const TextStyle(color: _mintSoft, fontSize: 12)),
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -88,15 +89,15 @@ class _StylePage extends StatelessWidget {
       backgroundColor: _bg,
       appBar: AppBar(
         backgroundColor: _bg,
-        foregroundColor: _cherry,
+        foregroundColor: _mint,
         title: Text(title,
-            style: const TextStyle(color: _cherry, fontSize: 18)),
+            style: const TextStyle(color: _mint, fontSize: 18)),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Text(text,
             style: const TextStyle(
-                color: _cherrySoft, fontSize: 16, height: 2.1)),
+                color: _mintSoft, fontSize: 16, height: 2.1)),
       ),
     );
   }
