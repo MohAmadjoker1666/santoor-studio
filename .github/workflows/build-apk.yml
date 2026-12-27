@@ -30,7 +30,7 @@ jobs:
           cache: true
 
       - name: Generate Android project
-        run: flutter create --platforms=android --project-name santoor_studio .
+        run: flutter create --platforms=android --org ir.naghipor --project-name santoor_studio .
 
       - name: Add microphone permission
         run: |
