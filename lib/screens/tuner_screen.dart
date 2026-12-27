@@ -19,8 +19,62 @@ const LinearGradient _metal = LinearGradient(
 const _names = ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'];
 const _letters = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 const _semis = [0, 2, 4, 5, 7, 9, 11];
-const _accShort = ['', 'کرن', 'سری', '♭', '♯'];
+const _accShort = ['', '', '', '♭', '♯'];
 const _accLong = ['♮ بکار', 'کرن', 'سری', '♭ بمل', '♯ دیز'];
+
+// شکل رسمی علامت‌های کرن و سری (برگرفته از فونت Noto Music)
+// acc: 1 = کرن ، 2 = سری
+double _accWidth(int acc, double height) =>
+    height * (acc == 1 ? 220 / 682 : 264 / 756);
+
+void _drawAcc(Canvas canvas, int acc, Offset at, double height, Color color) {
+  final p = Path()..fillType = PathFillType.evenOdd;
+  void shape(List<double> v) {
+    p.moveTo(v[0], v[1]);
+    for (int i = 2; i < v.length; i += 2) {
+      p.lineTo(v[i], v[i + 1]);
+    }
+    p.close();
+  }
+
+  if (acc == 1) {
+    shape([270, 480, 81, 345, 81, -45, 50, -45, 50, 637]);
+    shape([81, 575, 81, 385, 214, 480]);
+  } else {
+    shape([
+      195, 509, 226, 509, 226, 216, 275, 179, 314, 150, 275, 121, 226, 84, //
+      226, -214, 195, -214, 195, 61, 128, 11, 128, -247, 97, -247, 97, -12,
+      50, -47, 50, 11, 97, 46, 97, 254, 50, 289, 50, 348, 97, 313, 97, 486,
+      128, 486, 128, 289, 195, 239
+    ]);
+    shape([128, 231, 128, 70, 195, 120, 195, 181]);
+    shape([226, 158, 226, 143, 236, 150]);
+  }
+  final top = acc == 1 ? 637.0 : 509.0;
+  final k = height / (acc == 1 ? 682 : 756);
+  canvas.save();
+  canvas.translate(at.dx - 50 * k, at.dy + top * k);
+  canvas.scale(k, -k);
+  canvas.drawPath(p, Paint()..color = color);
+  canvas.restore();
+}
+
+class _AccPainter extends CustomPainter {
+  _AccPainter(this.acc, this.color);
+  final int acc;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) =>
+      _drawAcc(canvas, acc, Offset.zero, size.height, color);
+
+  @override
+  bool shouldRepaint(_AccPainter old) => old.acc != acc || old.color != color;
+}
+
+Widget _accSymbol(int acc, double height, Color color) => CustomPaint(
+    size: Size(_accWidth(acc, height), height),
+    painter: _AccPainter(acc, color));
 
 class _Note {
   _Note(this.name, this.acc, this.octave, this.cents, this.target);
@@ -265,7 +319,13 @@ class _TunerScreenState extends State<TunerScreen> {
           return Wrap(spacing: 6, children: [
             for (int i = 0; i < items.length; i++)
               ChoiceChip(
-                label: Text(items[i]),
+                label: identical(items, _accLong) && (i == 1 || i == 2)
+                    ? Row(mainAxisSize: MainAxisSize.min, children: [
+                        _accSymbol(i, 20, _gold),
+                        const SizedBox(width: 6),
+                        Text(items[i]),
+                      ])
+                    : Text(items[i]),
                 selected: sel == i,
                 onSelected: (_) => change(() => set(i)),
               ),
@@ -405,9 +465,7 @@ class _TunerScreenState extends State<TunerScreen> {
           child: CustomPaint(
             painter: _GaugePainter(
               cents,
-              note == null
-                  ? ''
-                  : '${_letters[note.name]}${note.octave} ${_accShort[note.acc]}: ${note.target.toStringAsFixed(1)}Hz',
+              note,
             ),
           ),
         ),
@@ -429,10 +487,15 @@ class _TunerScreenState extends State<TunerScreen> {
           child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             _text(note == null ? '--' : _names[note.name], 110,
                 Colors.white),
-            if (note != null && note.acc != 0)
+            if (note != null && (note.acc == 1 || note.acc == 2))
+              Padding(
+                padding: const EdgeInsets.only(left: 10, bottom: 34),
+                child: _accSymbol(note.acc, 66, Colors.white),
+              ),
+            if (note != null && (note.acc == 3 || note.acc == 4))
               Padding(
                 padding: const EdgeInsets.only(left: 6, bottom: 18),
-                child: _text(_accShort[note.acc], 40, Colors.white),
+                child: _text(_accShort[note.acc], 60, Colors.white),
               ),
           ]),
         ),
@@ -455,9 +518,9 @@ void _label(Canvas canvas, String s, Offset at, double size,
 }
 
 class _GaugePainter extends CustomPainter {
-  _GaugePainter(this.cents, this.title);
+  _GaugePainter(this.cents, this.note);
   final double cents;
-  final String title;
+  final _Note? note;
 
   static const double span = 64 * math.pi / 180;
 
@@ -501,19 +564,43 @@ class _GaugePainter extends CustomPainter {
             11, c / 50 * span);
       }
     }
-    _label(canvas, title, Offset(center.dx, center.dy - r * 0.62), 14);
+    if (note != null) {
+      _target(canvas, note!, Offset(center.dx, center.dy - r * 0.62));
+    }
 
     final shown = cents.clamp(-50.0, 50.0).toDouble();
     canvas.drawLine(
         center,
         point(shown, r * 0.76),
         Paint()
-          ..color = cents.abs() < 5 && title.isNotEmpty
+          ..color = cents.abs() < 5 && note != null
               ? Colors.greenAccent
               : _light
           ..strokeWidth = 4
           ..strokeCap = StrokeCap.round);
     canvas.drawCircle(center, 10, Paint()..color = _gold);
+  }
+
+  // نت هدف: نام، علامت و فرکانس
+  void _target(Canvas canvas, _Note n, Offset at) {
+    TextPainter text(String s) => TextPainter(
+          text:
+              TextSpan(text: s, style: const TextStyle(color: _gold, fontSize: 14)),
+          textDirection: TextDirection.ltr,
+        )..layout();
+    final left = text('${_letters[n.name]}${n.octave}${_accShort[n.acc]}');
+    final right = text(':  ${n.target.toStringAsFixed(1)} Hz');
+    final drawn = n.acc == 1 || n.acc == 2;
+    final sign = drawn ? _accWidth(n.acc, 18) + 4 : 0.0;
+    var x = at.dx - (left.width + sign + right.width) / 2;
+    final y = at.dy - left.height / 2;
+    left.paint(canvas, Offset(x, y));
+    x += left.width;
+    if (drawn) {
+      _drawAcc(canvas, n.acc, Offset(x + 3, at.dy - 9), 18, _gold);
+      x += sign;
+    }
+    right.paint(canvas, Offset(x, y));
   }
 
   @override
